@@ -1,0 +1,30 @@
+[
+  {
+    "name": "tight_parallel",
+    "family": "street",
+    "gap_factor": 1.5,
+    "seed": 30000,
+    "title": "Tight parallel gap: 1.5x the car length"
+  },
+  {
+    "name": "parallel",
+    "family": "street",
+    "gap_factor": 1.8,
+    "seed": 30000,
+    "title": "Parallel gap: 1.8x the car length"
+  },
+  {
+    "name": "narrow_bay",
+    "family": "lot",
+    "gap_factor": 1.6,
+    "seed": 30000,
+    "title": "Narrow perpendicular bay: 1.6x the car width"
+  },
+  {
+    "name": "wide_bay",
+    "family": "lot",
+    "gap_factor": 2.4,
+    "seed": 30000,
+    "title": "Wide gap, both slot types fit: 2.4x the car width"
+  }
+]

@@ -1,0 +1,17 @@
+# Single source of truth for the 4WS robot geometry and actuator limits.
+# Read by: the URDF (xacro), the RL environment (fws_rl.kinematics.VehicleParams.from_yaml),
+# the 4WS controller and the policy node. Units: metres, radians, seconds.
+#
+# Defaults are derived from the bachelor-thesis platform (0.27 x 0.19 m chassis,
+# 42.5 mm wheels, +-0.5 rad steering), slightly enlarged to carry a RealSense D455.
+wheelbase: 0.24        # front axle to rear axle
+track: 0.20            # left to right wheel centres
+lf: 0.12               # reference point (base_link) to front axle
+body_length: 0.32      # collision footprint length (bumper to bumper)
+body_width: 0.24       # collision footprint width (incl. wheels)
+wheel_radius: 0.0425
+wheel_width: 0.03
+max_steer: 0.5         # per-axle virtual steering limit [rad]
+max_steer_rate: 2.0    # [rad/s]
+max_speed: 0.5         # [m/s]
+max_accel: 1.0         # [m/s^2]

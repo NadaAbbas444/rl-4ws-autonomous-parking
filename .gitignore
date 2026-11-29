@@ -1,0 +1,26 @@
+# ROS 2
+ros_ws/build/
+ros_ws/install/
+ros_ws/log/
+
+# generated
+isaac/assets/*.urdf
+runtime/
+
+# training outputs
+rl/runs/
+*.onnx
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# env
+.env
+
+# progress snapshots (regenerated while training; curves.png is kept)
+results/progress/*.gif
+results/progress/*.webp
+results/progress_loop.sh

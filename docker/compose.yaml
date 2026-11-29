@@ -1,0 +1,76 @@
+# Three containers, nothing installed on the host:
+#   isaac  - NVIDIA Isaac Sim (scene, physics, stereo camera, IMU, lidar, ROS 2 bridge)
+#   ros    - ROS 2 Humble: 4WS controller, ORB-SLAM3 VIO, EKF, policy node, RViz
+#   train  - fast numpy env + Stable-Baselines3 (no ROS, no simulator)
+# They share the host network for DDS. See README for host prerequisites.
+name: rl4ws
+
+x-ros-env: &ros-env
+  ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-42}
+  RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+  FASTRTPS_DEFAULT_PROFILES_FILE: /workspace/docker/fastdds_udp.xml
+  DISPLAY: ${DISPLAY:-:0}
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu, graphics, utility, compute]
+
+services:
+  isaac:
+    image: nvcr.io/nvidia/isaac-sim:${ISAAC_SIM_VERSION:-5.0.0}
+    <<: *gpu
+    network_mode: host
+    ipc: host
+    entrypoint: ["/isaac-sim/python.sh", "/workspace/isaac/parking_scene.py"]
+    command: ${SCENE_ARGS:---seed 0}
+    environment:
+      <<: *ros-env
+      ACCEPT_EULA: "Y"
+      PRIVACY_CONSENT: "Y"
+      ROS_DISTRO: humble
+      LD_LIBRARY_PATH: /isaac-sim/exts/isaacsim.ros2.bridge/humble/lib
+      PYTHONPATH: /workspace/rl
+    volumes:
+      - ..:/workspace
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - isaac-cache:/isaac-sim/.cache
+      - isaac-compute-cache:/isaac-sim/.nv/ComputeCache
+      - isaac-logs:/isaac-sim/.nvidia-omniverse/logs
+      - isaac-data:/isaac-sim/.local/share/ov/data
+
+  ros:
+    build:
+      context: ..
+      dockerfile: docker/ros/Dockerfile
+    image: rl4ws/ros:humble
+    network_mode: host
+    ipc: host
+    environment: *ros-env
+    volumes:
+      - ..:/workspace
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    stdin_open: true
+    tty: true
+
+  train:
+    build:
+      context: train
+    image: rl4ws/train:latest
+    working_dir: /workspace/rl
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      HOME: /tmp
+    volumes:
+      - ..:/workspace
+    shm_size: 2gb
+
+volumes:
+  isaac-cache:
+  isaac-compute-cache:
+  isaac-logs:
+  isaac-data:

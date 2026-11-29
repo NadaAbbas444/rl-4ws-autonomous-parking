@@ -1,0 +1,53 @@
+%YAML:1.0
+# ORB-SLAM3 (v1.0 settings format) for the simulated D455 in Isaac Sim.
+# Rectified 640x480 stereo, 87 deg HFOV -> fx = fy = 320 / tan(43.5 deg) = 337.21
+# Baseline 95 mm. IMU at the camera centre (camera_imu_frame: x fwd, y left, z up).
+# For a real D455, replace intrinsics with `rs-enumerate-devices -c` values and
+# calibrate T_b_c1 + IMU noise (e.g. Kalibr / allan_variance_ros).
+File.version: "1.0"
+
+Camera.type: "Rectified"
+Camera1.fx: 337.21
+Camera1.fy: 337.21
+Camera1.cx: 320.0
+Camera1.cy: 240.0
+Stereo.b: 0.095
+Camera.width: 640
+Camera.height: 480
+Camera.fps: 30
+Camera.RGB: 1
+Stereo.ThDepth: 40.0
+
+# Transform from left camera (optical) to body/IMU frame: p_b = R p_c + t
+IMU.T_b_c1: !!opencv-matrix
+  rows: 4
+  cols: 4
+  dt: f
+  data: [ 0.0,  0.0, 1.0, 0.0,
+         -1.0,  0.0, 0.0, 0.0475,
+          0.0, -1.0, 0.0, 0.0,
+          0.0,  0.0, 0.0, 1.0]
+IMU.InsertKFsWhenLost: 0
+# The sim IMU is noise-free; small but non-zero values keep the optimiser well-conditioned.
+IMU.NoiseGyro: 1.0e-3
+IMU.NoiseAcc: 1.0e-2
+IMU.GyroWalk: 1.0e-5
+IMU.AccWalk: 1.0e-4
+IMU.Frequency: 200.0
+
+ORBextractor.nFeatures: 1200
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -3.5
+Viewer.ViewpointF: 500.0

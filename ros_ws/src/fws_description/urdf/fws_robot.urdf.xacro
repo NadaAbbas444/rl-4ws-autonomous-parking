@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<!--
+  Four-wheel-steering robot with a RealSense D455-style stereo camera + IMU and a 2D lidar.
+  Geometry comes from config/robot_params.yaml (shared with the RL env and controller).
+  Primitive shapes only, so the URDF imports into Isaac Sim without mesh paths.
+
+  Frames: base_link sits on the ground projection of the reference point (lf behind front axle).
+-->
+<robot name="fws_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="params_file" default="$(find fws_description)/config/robot_params.yaml"/>
+  <xacro:property name="p" value="${xacro.load_yaml('$(arg params_file)')}"/>
+
+  <xacro:property name="L" value="${p['wheelbase']}"/>
+  <xacro:property name="T" value="${p['track']}"/>
+  <xacro:property name="lf" value="${p['lf']}"/>
+  <xacro:property name="lr" value="${L - lf}"/>
+  <xacro:property name="r" value="${p['wheel_radius']}"/>
+  <xacro:property name="ww" value="${p['wheel_width']}"/>
+  <xacro:property name="steer" value="${p['max_steer'] + 0.15}"/> <!-- joint limit > virtual-axle limit (inner wheel) -->
+
+  <xacro:property name="chassis_l" value="${L + 0.06}"/>
+  <xacro:property name="chassis_w" value="${T - ww - 0.02}"/>
+  <xacro:property name="chassis_h" value="0.08"/>
+  <xacro:property name="chassis_z" value="${r + 0.01 + chassis_h / 2}"/>
+  <xacro:property name="chassis_x" value="${(lf - lr) / 2}"/>
+
+  <material name="body"><color rgba="0.15 0.35 0.65 1"/></material>
+  <material name="dark"><color rgba="0.1 0.1 0.1 1"/></material>
+  <material name="grey"><color rgba="0.6 0.6 0.6 1"/></material>
+
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m * (y*y + z*z) / 12}" iyy="${m * (x*x + z*z) / 12}" izz="${m * (x*x + y*y) / 12}"
+             ixy="0" ixz="0" iyz="0"/>
+  </xacro:macro>
+
+  <!-- tiny inertia: base_link is a rigid body in Isaac (merge_fixed_joints=False) -->
+  <link name="base_link">
+    <inertial><mass value="0.01"/><inertia ixx="1e-6" iyy="1e-6" izz="1e-6" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+
+  <link name="chassis">
+    <visual><geometry><box size="${chassis_l} ${chassis_w} ${chassis_h}"/></geometry><material name="body"/></visual>
+    <collision><geometry><box size="${chassis_l} ${chassis_w} ${chassis_h}"/></geometry></collision>
+    <inertial><mass value="3.5"/><xacro:box_inertia m="3.5" x="${chassis_l}" y="${chassis_w}" z="${chassis_h}"/></inertial>
+  </link>
+  <joint name="chassis_joint" type="fixed">
+    <parent link="base_link"/><child link="chassis"/>
+    <origin xyz="${chassis_x} 0 ${chassis_z}"/>
+  </joint>
+
+  <!-- steer link (revolute about z) + wheel (continuous about y) -->
+  <xacro:macro name="corner" params="name x y">
+    <link name="${name}_steer_link">
+      <visual><geometry><cylinder radius="0.012" length="0.02"/></geometry><material name="grey"/></visual>
+      <inertial><mass value="0.15"/><inertia ixx="1e-4" iyy="1e-4" izz="1e-4" ixy="0" ixz="0" iyz="0"/></inertial>
+    </link>
+    <joint name="${name}_steer_joint" type="revolute">
+      <parent link="base_link"/><child link="${name}_steer_link"/>
+      <origin xyz="${x} ${y} ${r}"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${-steer}" upper="${steer}" effort="15" velocity="5"/>
+    </joint>
+    <link name="${name}_wheel">
+      <visual><origin rpy="${pi/2} 0 0"/><geometry><cylinder radius="${r}" length="${ww}"/></geometry><material name="dark"/></visual>
+      <collision><origin rpy="${pi/2} 0 0"/><geometry><cylinder radius="${r}" length="${ww}"/></geometry></collision>
+      <inertial><mass value="0.3"/>
+        <inertia ixx="${0.3 * (3*r*r + ww*ww) / 12}" iyy="${0.3 * r * r / 2}" izz="${0.3 * (3*r*r + ww*ww) / 12}" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="${name}_steer_link"/><child link="${name}_wheel"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="2" velocity="30"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:corner name="front_left" x="${lf}" y="${T/2}"/>
+  <xacro:corner name="front_right" x="${lf}" y="${-T/2}"/>
+  <xacro:corner name="rear_left" x="${-lr}" y="${T/2}"/>
+  <xacro:corner name="rear_right" x="${-lr}" y="${-T/2}"/>
+
+  <!-- RealSense D455-style stereo camera: 95 mm baseline, IMU at the camera centre -->
+  <link name="camera_link">
+    <visual><geometry><box size="0.026 0.124 0.029"/></geometry><material name="grey"/></visual>
+    <inertial><mass value="0.39"/><inertia ixx="5e-4" iyy="5e-5" izz="5e-4" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="chassis"/><child link="camera_link"/>
+    <origin xyz="${chassis_l/2 - 0.02} 0 ${chassis_h/2 + 0.06}"/>
+  </joint>
+  <link name="camera_imu_frame"/>
+  <joint name="camera_imu_joint" type="fixed">
+    <parent link="camera_link"/><child link="camera_imu_frame"/>
+  </joint>
+  <link name="camera_left_optical_frame"/>
+  <joint name="camera_left_optical_joint" type="fixed">
+    <parent link="camera_link"/><child link="camera_left_optical_frame"/>
+    <origin xyz="0 0.0475 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+  <link name="camera_right_optical_frame"/>
+  <joint name="camera_right_optical_joint" type="fixed">
+    <parent link="camera_link"/><child link="camera_right_optical_frame"/>
+    <origin xyz="0 -0.0475 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!-- 360 deg 2D lidar for obstacle ranges (the policy's lidar observation) -->
+  <link name="lidar_link">
+    <visual><geometry><cylinder radius="0.03" length="0.035"/></geometry><material name="dark"/></visual>
+    <inertial><mass value="0.15"/><inertia ixx="5e-5" iyy="5e-5" izz="5e-5" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="chassis"/><child link="lidar_link"/>
+    <origin xyz="${-chassis_x} 0 ${chassis_h/2 + 0.02}"/>
+  </joint>
+</robot>

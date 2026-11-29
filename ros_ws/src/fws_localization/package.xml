@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>fws_localization</name>
+  <version>0.1.0</version>
+  <description>ORB-SLAM3 VIO + robot_localization EKF configuration and launch.</description>
+  <maintainer email="maintainer@example.com">maintainer</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>fws_vio</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

@@ -1,0 +1,36 @@
+# robot_localization EKF: odom -> base_link from VIO (ORB-SLAM3) + wheel odometry + IMU yaw rate.
+# VIO is fused in differential mode, so its arbitrary world frame / re-initialisations
+# only contribute relative motion; the odom frame starts at the spawn pose.
+ekf_filter_node:
+  ros__parameters:
+    use_sim_time: true
+    frequency: 50.0
+    sensor_timeout: 0.2
+    two_d_mode: true
+    publish_tf: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+
+    # [x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az]
+    odom0: /wheel/odom
+    odom0_config: [false, false, false, false, false, false,
+                   true,  true,  false, false, false, true,
+                   false, false, false]
+    odom0_queue_size: 10
+
+    odom1: /vio/odom
+    odom1_config: [true,  true,  false, false, false, true,
+                   false, false, false, false, false, false,
+                   false, false, false]
+    odom1_differential: true
+    odom1_queue_size: 10
+    odom1_pose_rejection_threshold: 5.0
+
+    imu0: /camera/imu
+    imu0_config: [false, false, false, false, false, false,
+                  false, false, false, false, false, true,
+                  false, false, false]
+    imu0_queue_size: 50
+    imu0_remove_gravitational_acceleration: true

@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4WS Parking Results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column (max 1080px); hero tiles, then video wall, then charts as small multiples. */
+:root {
+  --bg: #f6f7f8; --surface: #ffffff; --ink: #14171a; --ink-2: #4b5157; --ink-3: #7a8087;
+  --rule: #e1e4e8; --grid: #eceef1; --asphalt: #2b2e33;
+  --s4ws: #2a78d6; --sfront: #eb6834;
+  --m-counter: #6250d6; --m-inphase: #1baf7a; --m-front: #eda100; --m-other: #9aa0a6;
+  --good: #1f8a4c; --bad: #c43c3c;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121417; --surface: #1a1d21; --ink: #eef0f2; --ink-2: #b9bec4; --ink-3: #8a9097;
+  --rule: #2c3036; --grid: #24282d; --asphalt: #0c0e10;
+  --s4ws: #3987e5; --sfront: #d95926;
+  --m-counter: #9085e9; --m-inphase: #199e70; --m-front: #c98500; --m-other: #6f757c;
+  --good: #3fb36d; --bad: #e66767; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121417; --surface: #1a1d21; --ink: #eef0f2; --ink-2: #b9bec4; --ink-3: #8a9097;
+  --rule: #2c3036; --grid: #24282d; --asphalt: #0c0e10;
+  --s4ws: #3987e5; --sfront: #d95926;
+  --m-counter: #9085e9; --m-inphase: #199e70; --m-front: #c98500; --m-other: #6f757c;
+  --good: #3fb36d; --bad: #e66767; color-scheme: dark; }
+
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--f-body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.08; }
+h2 { font-size: 24px; }
+h3 { font-size: 16px; }
+p { margin: 0; max-width: 68ch; color: var(--ink-2); }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+section { display: grid; gap: 18px; }
+.lede { font-size: 17px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+/* hero */
+header { display: grid; gap: 18px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: var(--ink-2); }
+.key { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; }
+.tile .lbl { font-size: 13px; color: var(--ink-3); }
+.pair { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.big { font: 700 38px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.small { font: 500 20px/1 var(--f-display); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.vs { font-size: 12px; color: var(--ink-3); }
+.bar { height: 6px; border-radius: 3px; background: var(--grid); position: relative; overflow: hidden; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+
+/* videos */
+.clips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; display: grid; }
+figure img { display: block; width: 100%; height: auto; background: var(--asphalt); }
+figcaption { padding: 12px 14px 14px; display: grid; gap: 6px; }
+.outcomes { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 13px var(--f-mono); color: var(--ink-2); }
+.pill { font: 600 11px var(--f-mono); letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; color: #fff; }
+.pill.ok { background: var(--good); } .pill.no { background: var(--bad); }
+
+/* charts */
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 16px 10px; display: grid; gap: 6px; min-width: 0; position: relative; }
+.card .sub { font-size: 13px; color: var(--ink-3); }
+svg text { fill: var(--ink-3); font: 11px var(--f-mono); }
+svg .lab { fill: var(--ink-2); font: 500 12px var(--f-body); }
+.tip { position: fixed; pointer-events: none; z-index: 30; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; font: 12px/1.5 var(--f-mono);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.18); max-width: 260px; }
+.wide { grid-column: 1 / -1; }
+
+/* table */
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14px; }
+th, td { padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+thead th { font: 500 12px var(--f-mono); color: var(--ink-3); letter-spacing: 0.04em; text-transform: uppercase; }
+tbody tr:last-child td { border-bottom: 0; }
+
+.notes { display: grid; gap: 10px; padding-left: 18px; margin: 0; color: var(--ink-2); max-width: 75ch; }
+.callout { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 6px; }
+footer { font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule); padding-top: 18px; }
+
+
+/* nav */
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+.nav-in { max-width: 1080px; margin: 0 auto; display: flex; gap: 6px; flex-wrap: wrap; padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.nav a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; color: var(--ink-2);
+  text-decoration: none; font: 500 13px var(--f-body); border: 1px solid transparent; }
+.nav a:hover, .nav a:focus-visible { border-color: var(--rule); color: var(--ink); outline: none; background: var(--surface); }
+.nav .ico { width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 6px; background: var(--grid);
+  font: 700 14px var(--f-display); color: var(--ink); }
+.nav .ico.math { background: var(--s4ws); color: #fff; }
+section[id], header[id] { scroll-margin-top: 70px; }
+/* math */
+.sechead { display: flex; gap: 14px; align-items: center; }
+.icon-badge { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--s4ws);
+  color: #fff; font: 700 28px/1 var(--f-display); flex: none; }
+.mgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.mcard p { max-width: 80ch; }
+.mcard { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; display: grid; gap: 10px;
+  align-content: start; min-width: 0; }
+.mcard.wide { grid-column: 1 / -1; }
+.mcard h3 { display: flex; align-items: center; gap: 10px; }
+.mcard .num { font: 500 11px var(--f-mono); color: var(--ink-3); border: 1px solid var(--rule); border-radius: 6px; padding: 1px 6px; }
+.mcard p { font-size: 14px; }
+.eq { overflow-x: auto; overflow-y: hidden; padding: 4px 2px; color: var(--ink); }
+.eq .katex-display { margin: 0.4em 0; }
+.kv { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.geo { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
+.geo canvas { width: 100%; height: auto; aspect-ratio: 900 / 460; border-radius: 8px; background: var(--asphalt); display: block; }
+.geo-ctl { display: grid; gap: 8px; font-size: 14px; }
+.geo-ctl label { display: flex; justify-content: space-between; color: var(--ink-2); }
+.geo-ctl input[type=range] { width: 100%; accent-color: var(--s4ws); }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.presets button { font: 500 12px var(--f-body); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule);
+  background: var(--bg); color: var(--ink); cursor: pointer; }
+.presets button:hover, .presets button:focus-visible { border-color: var(--s4ws); outline: none; }
+.readout { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0 0; font-size: 13px; }
+.readout dt { color: var(--ink-3); } .readout dd { margin: 0; text-align: right; color: var(--ink); }
+@media (max-width: 760px) { .mgrid, .geo { grid-template-columns: minmax(0, 1fr); } }
+
+@media (max-width: 760px) {
+  .tiles, .clips, .charts { grid-template-columns: minmax(0, 1fr); }
+  .big { font-size: 32px; }
+}
+</style>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+
+<nav class="nav" aria-label="Sections"><div class="nav-in">
+  <a href="#top"><span class="ico">%</span>Results</a>
+  <a href="#clips-sec"><span class="ico">▶</span>Clips</a>
+  <a href="#gap"><span class="ico">↔</span>Gap size</a>
+  <a href="#how"><span class="ico">⟲</span>Steering</a>
+  <a href="#training"><span class="ico">↗</span>Training</a>
+  <a href="#math"><span class="ico math">∑</span>Math</a>
+</div></nav>
+<div class="wrap">
+  <header id="top">
+    <div class="eyebrow">Four-wheel-steering robot · reinforcement learning · parking</div>
+    <h1>Steering the rear axle turns a parking policy that fails into one that parks</h1>
+    <p class="lede">Two SAC policies, trained the same way for 2M steps in the same parking environment. One controls both axles independently. The other can only steer the front axle, like a normal car. Both are evaluated on the same 400 unseen scenes, half parallel streets and half perpendicular lots.</p>
+    <div class="legend">
+      <span class="key"><span class="sw" style="background:var(--s4ws)"></span>4WS: front and rear steering</span>
+      <span class="key"><span class="sw" style="background:var(--sfront)"></span>Front steering only (ablation)</span>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </header>
+
+  <section id="clips-sec">
+    <div class="eyebrow">Same scene, both policies</div>
+    <h2>What the difference looks like</h2>
+    <p>In each clip, 4WS is on top and front-only is below. Both start from the same pose. The blue trail is forward driving and the orange trail is reverse. The red lines are the 36 lidar beams the policy sees, and the green dashed outline is the target pose. The label at top right shows the steering mode at that moment. Each scene is the first one tried for that gap size, with no cherry-picking.</p>
+    <div class="clips" id="clips"></div>
+  </section>
+
+  <section id="gap">
+    <div class="eyebrow">Evaluation · 400 scenes</div>
+    <h2>Success rate by gap size</h2>
+    <p>The tighter the gap, the more the extra axle matters. 4WS parks reliably once a parallel gap is at least 1.4× the car length, or a bay is at least 1.5× the car width. Below that, it mostly fails too.</p>
+    <div class="charts">
+      <div class="card"><h3>Parallel street</h3><div class="sub">gap ÷ car length · success %</div><div id="gap-street"></div></div>
+      <div class="card"><h3>Perpendicular lot</h3><div class="sub">gap ÷ car width · success %</div><div id="gap-lot"></div></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="eyebrow">How 4WS parks</div>
+    <h2>It uses all the modes, and it picks the cheaper manoeuvre</h2>
+    <div class="charts">
+      <div class="card"><h3>Steering mode while moving</h3><div class="sub">share of driving time, successful 4WS episodes</div><div id="modes"></div></div>
+      <div class="card callout" id="choice"></div>
+    </div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </section>
+
+  <section id="training">
+    <div class="eyebrow">Training</div>
+    <h2>Learning curves</h2>
+    <p>This is success on the full task, measured every 50k steps over 50 episodes. Both runs were interrupted once and resumed from a checkpoint, and both dropped right after the resume, because the replay buffer is not saved with checkpoints. The evaluation above uses each run's best checkpoint, both taken before the interruption: 4WS at 1.0M steps (86%) and front-only at 1.1M steps (14%).</p>
+    <div class="card wide"><div class="sub">eval success % vs training steps (millions)</div><div id="curves"></div></div>
+  </section>
+
+  <section id="math" class="math">
+    <div class="sechead"><span class="icon-badge" aria-hidden="true">∑</span><div><div class="eyebrow">Math</div><h2>The model, the task and the learning rule</h2></div></div>
+    <p>Everything below matches the code in <span class="mono">rl/fws_rl/</span>, and the numbers are the robot's real parameters: wheelbase <span class="mono">L = 0.24 m</span>, <span class="mono">l<sub>f</sub> = l<sub>r</sub> = 0.12 m</span>, track <span class="mono">T = 0.20 m</span>, steering limit <span class="mono">δ<sub>max</sub> = 0.5 rad</span>, <span class="mono">v<sub>max</sub> = 0.5 m/s</span>.</p>
+
+    <div class="mgrid">
+      <article class="mcard wide" id="m-geom">
+        <h3><span class="num">1</span>Four-wheel-steering geometry</h3>
+        <p>Drag the sliders. The diagram uses the same equations as the simulator. Each wheel turns to its own angle, every wheel axis passes through one instantaneous centre of rotation (ICR), and the dashed circle is the path of the robot's reference point.</p>
+        <div class="geo">
+          <canvas id="geo" width="900" height="460" aria-label="Interactive four-wheel-steering geometry"></canvas>
+          <div class="geo-ctl">
+            <label for="sf"><span>Front axle δ<sub>f</sub></span> <output id="sf-o" class="mono"></output></label>
+            <input type="range" id="sf" min="-0.5" max="0.5" step="0.01" value="0.35">
+            <label for="sr"><span>Rear axle δ<sub>r</sub></span> <output id="sr-o" class="mono"></output></label>
+            <input type="range" id="sr" min="-0.5" max="0.5" step="0.01" value="-0.35">
+            <div class="presets">
+              <button type="button" data-p="0.35,-0.35">Counter-phase</button>
+              <button type="button" data-p="0.3,0.3">In-phase (crab)</button>
+              <button type="button" data-p="0.35,0">Front only</button>
+              <button type="button" data-p="0,0">Straight</button>
+            </div>
+            <dl class="readout mono">
+              <dt>mode</dt><dd id="r-mode"></dd>
+              <dt>slip angle β</dt><dd id="r-beta"></dd>
+              <dt>turning radius R</dt><dd id="r-R"></dd>
+              <dt>yaw rate at 0.2 m/s</dt><dd id="r-w"></dd>
+            </dl>
+          </div>
+        </div>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">2</span>Kinematic bicycle model with two steered axles</h3>
+        <p>Lump each axle into one virtual wheel at the centreline. The reference point sits <span class="mono">l<sub>f</sub></span> behind the front axle and moves with speed <span class="mono">v</span> at slip angle <span class="mono">β</span> to the heading. For a rigid body, each axle's velocity has to point along its wheel:</p>
+        <div class="eq">$$\tan\delta_f = \frac{v\sin\beta + l_f\,\omega}{v\cos\beta},\qquad \tan\delta_r = \frac{v\sin\beta - l_r\,\omega}{v\cos\beta}$$</div>
+        <p>Subtracting the two equations gives the yaw rate. Weighting them by <span class="mono">l<sub>r</sub></span> and <span class="mono">l<sub>f</sub></span> gives the slip angle:</p>
+        <div class="eq">$$\omega = \dot\psi = \frac{v\cos\beta\,(\tan\delta_f - \tan\delta_r)}{L},\qquad \beta = \arctan\!\frac{l_f\tan\delta_r + l_r\tan\delta_f}{L}$$</div>
+        <div class="eq">$$\dot x = v\cos(\psi+\beta),\qquad \dot y = v\sin(\psi+\beta)$$</div>
+        <p>Front-only steering is the special case <span class="mono">δ<sub>r</sub> = 0</span>. Every extra behaviour of the 4WS robot comes from the second term in the numerator of <span class="mono">β</span> and the minus sign in <span class="mono">ω</span>.</p>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">3</span>What the second axle buys</h3>
+        <p><b>Counter-phase</b> (<span class="mono">δ<sub>r</sub> = −δ<sub>f</sub></span>) with <span class="mono">l<sub>f</sub> = l<sub>r</sub></span> gives <span class="mono">β = 0</span>, and the yaw rate doubles:</p>
+        <div class="eq">$$R_{4WS} = \frac{L}{2\tan\delta} \;\Rightarrow\; R_{\min} = \frac{0.24}{2\tan 0.5} = 0.220\ \text{m}$$</div>
+        <p>For <b>front only</b>, <span class="mono">β = arctan(l<sub>r</sub> tan δ / L)</span>, so</p>
+        <div class="eq">$$R_{front} = \frac{L}{\cos\beta\,\tan\delta} \;\Rightarrow\; R_{\min} = 0.456\ \text{m}$$</div>
+        <p>That is <b>2.07× tighter</b> at the same steering limit. <b>In-phase</b> (<span class="mono">δ<sub>r</sub> = δ<sub>f</sub> = δ</span>) gives <span class="mono">ω = 0</span> and <span class="mono">β = δ</span>: the body slides diagonally without rotating. A normal car can't do this, and it's the mode the policy uses most for parallel parking (64% of driving time).</p>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">4</span>Double Ackermann: one angle per wheel</h3>
+        <p>Using the same angle on all four wheels would make the tyres scrub. Instead, each wheel at body position <span class="mono">(x<sub>i</sub>, y<sub>i</sub>)</span> follows its own contact-point velocity:</p>
+        <div class="eq">$$\begin{bmatrix}u_i\\ w_i\end{bmatrix} = \begin{bmatrix}v\cos\beta - \omega\,y_i\\ v\sin\beta + \omega\,x_i\end{bmatrix},\quad \alpha_i = \operatorname{atan2}(w_i,u_i),\quad s_i = \sqrt{u_i^2+w_i^2}$$</div>
+        <p>If <span class="mono">|α<sub>i</sub>| > π/2</span>, the angle is folded by π and the wheel speed changes sign. That way, reversing never spins a steering joint all the way round. Wheel joint rate: <span class="mono">φ̇<sub>i</sub> = s<sub>i</sub> / r</span>.</p>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">5</span>Wheel odometry by least squares</h3>
+        <p>The ROS controller does the inverse. From measured wheel angles and speeds it solves 8 equations for 3 unknowns, which tolerates one slipping wheel:</p>
+        <div class="eq">$$\underbrace{\begin{bmatrix}1&0&-y_i\\0&1&x_i\end{bmatrix}_{i=1..4}}_{A\,\in\,\mathbb{R}^{8\times3}}\!\begin{bmatrix}v_x\\v_y\\\omega\end{bmatrix} = \begin{bmatrix}s_i\cos\alpha_i\\ s_i\sin\alpha_i\end{bmatrix}_{i=1..4},\qquad \hat\theta = (A^\top A)^{-1}A^\top b$$</div>
+        <p>This body twist goes into the EKF together with ORB-SLAM3's visual-inertial pose and the IMU yaw rate.</p>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">6</span>Actuators and integration</h3>
+        <p>The policy sets targets, not the speed or steering angle directly. Acceleration and steering rate are limited the same way in training and in the ROS controller (<span class="mono">a<sub>max</sub> = 1 m/s²</span>, <span class="mono">δ̇<sub>max</sub> = 2 rad/s</span>, <span class="mono">Δt = 0.1 s</span>):</p>
+        <div class="eq">$$v_{k+1} = v_k + \operatorname{clip}(v^\ast - v_k,\, \pm a_{\max}\Delta t),\qquad \delta_{k+1} = \delta_k + \operatorname{clip}(\delta^\ast - \delta_k,\, \pm\dot\delta_{\max}\Delta t)$$</div>
+        <p>The pose is then integrated at the midpoint heading <span class="mono">ψ<sub>k</sub> + ½ ω Δt</span>, which keeps arcs accurate at a 10 Hz control rate.</p>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">7</span>Observation and action</h3>
+        <p>The observation has 59 values, all scaled to about [−1, 1]:</p>
+        <div class="eq">$$o = \Big[\tfrac{v}{v_{\max}},\tfrac{\delta_f}{\delta_{\max}},\tfrac{\delta_r}{\delta_{\max}}\Big] \oplus \Big[\tfrac{\rho_1}{2.5},\dots,\tfrac{\rho_{36}}{2.5}\Big] \oplus \Big[\tfrac{b_{x,j}}{2},\tfrac{b_{y,j}}{2},\cos\Delta\psi_j,\sin\Delta\psi_j,m_j\Big]_{j=1..4}$$</div>
+        <p>Here <span class="mono">ρ</span> are the lidar ranges (each beam is the minimum of 3 sub-rays), <span class="mono">b<sub>j</sub> = R(ψ)<sup>⊤</sup>(g<sub>j</sub> − p)</span> is goal <span class="mono">j</span> in the body frame, and <span class="mono">m<sub>j</sub></span> marks whether that goal slot is in use. Heading is given as cos and sin, so the angle never jumps at ±π. The action is <span class="mono">a ∈ [−1, 1]³</span>, mapped to <span class="mono">(v*, δ<sub>f</sub>*, δ<sub>r</sub>*) = (a₁v<sub>max</sub>, a₂δ<sub>max</sub>, a₃δ<sub>max</sub>)</span>. The front-only baseline forces <span class="mono">δ<sub>r</sub>* = 0</span>.</p>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">8</span>Several goals, one distance</h3>
+        <p>A slot can be entered parallel (<span class="mono">ψ<sub>g</sub> ∈ {0, π}</span>) or perpendicular (<span class="mono">ψ<sub>g</sub> = ±π/2</span>). A goal is valid only if the footprint, inflated by 3% of the width, fits inside the free region without touching a parked car. The policy is rewarded relative to whichever valid goal is closest:</p>
+        <div class="eq">$$d(s) = \min_{g\in\mathcal{G}_{valid}} \Big(\lVert p - p_g\rVert + \lambda\,\big|\operatorname{wrap}(\psi_g-\psi)\big|\Big),\qquad \lambda = 0.3\ \text{m/rad}$$</div>
+        <p>Nobody tells the policy which slot type to use. Because the minimum is continuous, it can change its mind on the way in without the reward jumping.</p>
+      </article>
+
+      <article class="mcard wide">
+        <h3><span class="num">9</span>Reward</h3>
+        <div class="eq">$$r_t = \underbrace{\frac{d_{t-1}-d_t}{\ell}}_{\text{progress}} \;-\; \underbrace{c_t}_{\text{time}} \;-\; \underbrace{c_g\,\mathbb{1}[\text{gear change}]}_{\text{shuffling}} \;-\; \underbrace{c_\delta\,\frac{|\Delta\delta_f|+|\Delta\delta_r|}{\dot\delta_{\max}\Delta t}}_{\text{steering effort}} \;-\; \underbrace{c_s\,\frac{|v|}{v_{\max}}\,e^{-d_t/\rho}}_{\text{brake near goal}} \;+\; R_s\,\mathbb{1}[\text{parked}] \;-\; R_c\,\mathbb{1}[\text{collision}]$$</div>
+        <div class="kv mono">
+          <span>ℓ = 0.32 m</span><span>c<sub>t</sub> = 0.005</span><span>c<sub>g</sub> = 0.05</span><span>c<sub>δ</sub> = 0.002</span><span>c<sub>s</sub> = 0.05</span><span>ρ = 0.15 m</span><span>R<sub>s</sub> = 20</span><span>R<sub>c</sub> = 10</span>
+        </div>
+        <p>The progress term is potential-based shaping with <span class="mono">Φ = −d/ℓ</span>. Over an episode it sums to <span class="mono">(d<sub>0</sub> − d<sub>T</sub>)/ℓ</span>, so driving in circles earns nothing. A gear change counts when the sign of <span class="mono">v</span> flips while <span class="mono">|v| > 0.1 v<sub>max</sub></span>. The time and gear penalties are what make perpendicular parking win whenever both slot types fit: it takes 0.2 gear changes against 5.7 for parallel.</p>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">10</span>Success, collision and sensing</h3>
+        <p><b>Parked</b> means all three of these hold for the nearest valid goal <span class="mono">g*</span>:</p>
+        <div class="eq">$$\lVert p-p_{g^\ast}\rVert < \varepsilon_p(\kappa),\quad |\Delta\psi| < \varepsilon_\psi(\kappa),\quad |v| < 0.05\ \text{m/s}$$</div>
+        <p><b>Collision</b> uses the separating axis theorem. Two oriented rectangles are disjoint exactly when, on one of their 4 edge normals <span class="mono">n</span>, the projected intervals don't overlap: <span class="mono">max<sub>A</sub> n·x < min<sub>B</sub> n·x</span>, or the same with A and B swapped.</p>
+        <p><b>Lidar</b> solves <span class="mono">o + t·d = a + u(b − a)</span> for every obstacle edge. A hit needs <span class="mono">t ≥ 0</span> and <span class="mono">u ∈ [0, 1]</span>, and the range is the smallest such <span class="mono">t</span>, capped at 2.5 m.</p>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">11</span>Success-gated reverse curriculum</h3>
+        <p>One level <span class="mono">κ ∈ [0, 1]</span> controls the difficulty. The tolerances shrink linearly as <span class="mono">κ</span> rises:</p>
+        <div class="eq">$$\varepsilon_p = 0.15 + \kappa\,(0.04-0.15)\ \text{m},\qquad \varepsilon_\psi = 20^\circ + \kappa\,(8^\circ-20^\circ)$$</div>
+        <p>With probability <span class="mono">max(0.15, 1 − κ)</span> an episode starts near a goal, offset by up to <span class="mono">r = ℓ(0.15 + 2κ)</span> and <span class="mono">10° + 50°κ</span> of heading. Otherwise it starts in the lane. Every 10k steps, over the last 200 episodes:</p>
+        <div class="eq">$$\kappa \leftarrow \begin{cases}\min(1,\ \kappa+0.05) & \text{if } SR > 0.6\\ \max(0,\ \kappa-0.025) & \text{if } SR < 0.15\\ \kappa & \text{otherwise}\end{cases}$$</div>
+        <p>Without this, the success region is too small to find by exploring. The first version never parked once in 1.6M steps.</p>
+      </article>
+
+      <article class="mcard">
+        <h3><span class="num">12</span>Soft Actor-Critic</h3>
+        <p>SAC maximises reward plus policy entropy, which keeps exploring in a continuous 3-D action space:</p>
+        <div class="eq">$$J(\pi) = \mathbb{E}_{\tau\sim\pi}\Big[\sum_t \gamma^t\big(r_t + \alpha\,\mathcal{H}(\pi(\cdot\mid s_t))\big)\Big]$$</div>
+        <p>Two Q-networks are trained against a target built from the smaller of their two target copies:</p>
+        <div class="eq">$$y = r + \gamma\,(1-d)\Big(\min_{k=1,2} Q_{\bar\theta_k}(s',a') - \alpha\log\pi(a'\mid s')\Big),\quad a'\sim\pi(\cdot\mid s')$$</div>
+        <p>The temperature <span class="mono">α</span> is tuned automatically toward a target entropy of <span class="mono">−dim(A) = −3</span>. Settings: <span class="mono">γ = 0.99</span>, <span class="mono">τ = 0.005</span>, batch 256, learning rate 3·10⁻⁴, 1M-step replay buffer, three hidden layers of 256 for the actor and critics, and <span class="mono">n<sub>envs</sub>/2</span> gradient steps per vector step.</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Setup and limits</div>
+    <h2>What was measured, and what wasn't</h2>
+    <ul class="notes">
+      <li><b>Robot:</b> 0.24 m wheelbase and 0.20 m track, steering limit ±0.5 rad on each virtual axle, up to 0.5 m/s forward and reverse. Each wheel gets its own double-Ackermann angle.</li>
+      <li><b>Task:</b> park within 4 cm and 8° of a valid slot pose and come to a stop. Up to 4 goal poses can be valid in each scene: parallel or perpendicular, facing either way. The policy chooses which one to go for.</li>
+      <li><b>Training:</b> SAC with a success-gated reverse curriculum. Episodes start next to the slot with loose tolerances; start distance and tolerances move to the full task as success rises above 60%.</li>
+      <li><b>Evaluation:</b> deterministic actions, 400 scenes, the same random seeds for both policies, full difficulty, no easy starts.</li>
+      <li><b>Limits:</b> one training seed per policy, so the numbers carry seed-to-seed variance that is not measured here. This is a 2D kinematic simulator with ground-truth pose. The Isaac Sim + ORB-SLAM3 VIO stack is written but has not been run yet. The front-only baseline might do better with more steps or tuning for its own case, but under the same budget it stayed at curriculum level 0.4 or below.</li>
+    </ul>
+  </section>
+
+  <footer><a href="https://github.com/NadaAbbas444/rl-4ws-autonomous-parking" style="color:inherit">rl-4ws-autonomous-parking</a> · results from <span class="mono">rl/runs/*/eval_best_model.csv</span> and <span class="mono">eval/evaluations.npz</span></footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const S = {"sac_4ws_s0":{"overall":0.7175,"street":{"n":216,"success":0.611,"collision":0.042,"timeout":0.347,"time":7.89,"gears":5.71,"modes":{"counter_phase":0.205,"in_phase":0.636,"front_only":0.071,"rear_only":0.072,"straight":0.016},"bins":[[1.2,1.4,50,0.06],[1.4,1.6,45,0.667],[1.6,1.8,46,0.783],[1.8,2.0,36,0.75],[2.0,2.2,39,0.923]]},"lot":{"n":184,"success":0.842,"collision":0.038,"timeout":0.12,"time":3.64,"gears":0.17,"modes":{"counter_phase":0.335,"in_phase":0.433,"front_only":0.111,"rear_only":0.102,"straight":0.019},"bins":[[1.25,1.5,38,0.342],[1.5,1.75,25,0.96],[1.75,2.0,32,0.938],[2.0,2.3,49,1.0],[2.3,2.6,40,0.975]],"both":{"n":160,"parked":155,"perp":155,"par":0}}},
+"sac_front_s0":{"overall":0.0525,"street":{"n":216,"success":0.0,"collision":0.181,"timeout":0.819,"time":null,"gears":null,"bins":[[1.2,1.4,50,0],[1.4,1.6,45,0],[1.6,1.8,46,0],[1.8,2.0,36,0],[2.0,2.2,39,0]]},"lot":{"n":184,"success":0.114,"collision":0.12,"timeout":0.766,"time":7.39,"gears":3.38,"bins":[[1.25,1.5,38,0.026],[1.5,1.75,25,0.04],[1.75,2.0,32,0.094],[2.0,2.3,49,0.204],[2.3,2.6,40,0.15]],"both":{"n":160,"parked":21,"perp":21,"par":0}}}};
+const C = {"sac_4ws_s0":{"t":[0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1.0,1.05,1.1,1.15,1.2,1.25,1.3,1.35,1.4,1.45,1.5,1.55,1.6,1.65,1.7,1.75,1.8,1.85,1.9,1.95,2.0],"s":[0.0,0.0,0.0,0.0,0.02,0.0,0.02,0.14,0.1,0.1,0.34,0.22,0.32,0.42,0.48,0.54,0.8,0.74,0.7,0.86,0.7,0.84,0.84,0.84,0.8,0.82,0.84,0.78,0.14,0.04,0.0,0.0,0.0,0.16,0.26,0.28,0.44,0.66,0.7,0.56]},"sac_front_s0":{"t":[0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1.0,1.05,1.1,1.15,1.2,1.25,1.25,1.3,1.35,1.4,1.45,1.5,1.55,1.6,1.65,1.7,1.75,1.8,1.85,1.9,1.95,2.0],"s":[0.0,0.0,0.0,0.0,0.0,0.02,0.0,0.0,0.0,0.02,0.02,0.0,0.04,0.0,0.0,0.0,0.02,0.0,0.06,0.08,0.08,0.14,0.02,0.06,0.08,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}};
+const CLIPS = [
+  {f:"tight_parallel", t:"Tight parallel gap", g:"1.5× car length", a:["PARKED","9.2 s"], b:["TIME OUT","40 s"]},
+  {f:"parallel", t:"Parallel gap", g:"1.8× car length", a:["PARKED","5.8 s"], b:["TIME OUT","40 s"]},
+  {f:"narrow_bay", t:"Narrow perpendicular bay", g:"1.6× car width", a:["PARKED","2.5 s"], b:["COLLISION","4.1 s"]},
+  {f:"wide_bay", t:"Wide gap, both slot types fit", g:"2.4× car width", a:["PARKED","2.6 s, chose perpendicular"], b:["TIME OUT","40 s"]},
+];
+const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const tip = document.getElementById("tip");
+function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false;
+  const r = tip.getBoundingClientRect(); let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => tip.hidden = true;
+const key = (c, t) => `<span class="sw" style="background:${c};display:inline-block;width:9px;height:9px;margin-right:6px"></span>${t}`;
+
+// hero tiles
+const tiles = [["All 400 scenes", S.sac_4ws_s0.overall, S.sac_front_s0.overall],
+  ["Parallel street (216)", S.sac_4ws_s0.street.success, S.sac_front_s0.street.success],
+  ["Perpendicular lot (184)", S.sac_4ws_s0.lot.success, S.sac_front_s0.lot.success]];
+document.getElementById("tiles").innerHTML = tiles.map(([l, a, b]) => `
+  <div class="tile"><div class="lbl">${l} · parked</div>
+    <div class="pair"><span class="big" style="color:var(--s4ws)">${pct(a)}</span>
+      <span class="vs">vs</span><span class="small" style="color:var(--sfront)">${pct(b)}</span></div>
+    <div class="bar"><i style="width:${a * 100}%;background:var(--s4ws)"></i></div>
+    <div class="bar"><i style="width:${b * 100}%;background:var(--sfront)"></i></div></div>`).join("");
+
+// clips
+const pill = s => `<span class="pill ${s === "PARKED" ? "ok" : "no"}">${s}</span>`;
+document.getElementById("clips").innerHTML = CLIPS.map(c => `
+  <figure><img src="media/${c.f}.webp" alt="${c.t}: 4WS policy on top, front-steering-only policy below, same scene" loading="lazy" width="750" height="759">
+    <figcaption><h3>${c.t} <span class="mono" style="color:var(--ink-3);font-weight:400;font-size:13px">· ${c.g}</span></h3>
+      <div class="outcomes"><span>${key("var(--s4ws)", "4WS")} ${pill(c.a[0])} ${c.a[1]}</span>
+        <span>${key("var(--sfront)", "front-only")} ${pill(c.b[0])} ${c.b[1]}</span></div></figcaption></figure>`).join("");
+
+// line chart helper
+function lineChart(host, series, opt) {
+  const W = opt.w || 480, H = opt.h || 250, m = {l: 40, r: 70, t: 12, b: 30};
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": opt.aria});
+  const X = v => m.l + (v - opt.x0) / (opt.x1 - opt.x0) * (W - m.l - m.r);
+  const Y = v => m.t + (1 - v) * (H - m.t - m.b);
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+    el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "var(--grid)", "stroke-width": 1}, svg);
+    el("text", {x: m.l - 6, y: Y(v) + 4, "text-anchor": "end"}, svg).textContent = v * 100;
+  }
+  for (const v of opt.xticks) el("text", {x: X(v), y: H - 10, "text-anchor": "middle"}, svg).textContent = opt.xfmt ? opt.xfmt(v) : v;
+  const pts = [];
+  for (const s of series) {
+    const d = s.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join("");
+    el("path", {d, fill: "none", stroke: s.c, "stroke-width": 2, "stroke-linejoin": "round"}, svg);
+    if (opt.markers) for (const p of s.pts) el("circle", {cx: X(p[0]), cy: Y(p[1]), r: 4.5, fill: s.c, stroke: "var(--surface)", "stroke-width": 2}, svg);
+    const last = s.pts[s.pts.length - 1];
+    el("text", {x: X(last[0]) + 8, y: Y(last[1]) + 4 + (s.dy || 0), class: "lab"}, svg).textContent = s.name;
+    s.pts.forEach(p => pts.push({s, p}));
+  }
+  const cross = el("line", {y1: m.t, y2: H - m.b, stroke: "var(--ink-3)", "stroke-width": 1, "stroke-dasharray": "3 3", visibility: "hidden"}, svg);
+  const hit = el("rect", {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent"}, svg);
+  hit.addEventListener("pointermove", ev => {
+    const r = svg.getBoundingClientRect(), vx = (ev.clientX - r.left) / r.width * W;
+    const xv = opt.x0 + (vx - m.l) / (W - m.l - m.r) * (opt.x1 - opt.x0);
+    const rows = series.map(s => { let b = s.pts[0]; for (const p of s.pts) if (Math.abs(p[0] - xv) < Math.abs(b[0] - xv)) b = p; return {s, b}; });
+    cross.setAttribute("x1", X(rows[0].b[0])); cross.setAttribute("x2", X(rows[0].b[0])); cross.setAttribute("visibility", "visible");
+    showTip(ev, opt.tip(rows));
+  });
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  host.appendChild(svg);
+}
+
+// success vs gap
+for (const fam of ["street", "lot"]) {
+  const unit = fam === "street" ? "car length" : "car width";
+  const mk = (r, name, c, dy) => ({name, c, dy, pts: S[r][fam].bins.map(b => [(b[0] + b[1]) / 2, b[3], b])});
+  const series = [mk("sac_4ws_s0", "4WS", "var(--s4ws)", 0), mk("sac_front_s0", "front-only", "var(--sfront)", fam === "lot" ? -4 : 0)];
+  const lo = S.sac_4ws_s0[fam].bins[0][0], hi = S.sac_4ws_s0[fam].bins.at(-1)[1];
+  lineChart(document.getElementById("gap-" + fam), series, {
+    x0: lo, x1: hi, markers: true, aria: `Success rate vs gap size, ${fam}`,
+    xticks: S.sac_4ws_s0[fam].bins.map(b => b[0]).concat([hi]), xfmt: v => v.toFixed(2) + "×",
+    tip: rows => `<b>gap ${rows[0].b[2][0].toFixed(2)}–${rows[0].b[2][1].toFixed(2)}× ${unit}</b><br>` +
+      rows.map(r => `${key(r.s.c, r.s.name)} ${pct(r.b[1])} <span style="color:var(--ink-3)">(n=${r.b[2][2]})</span>`).join("<br>")
+  });
+}
+
+// learning curves
+const cs = [["sac_4ws_s0", "4WS", "var(--s4ws)"], ["sac_front_s0", "front-only", "var(--sfront)"]].map(([k, n, c]) =>
+  ({name: n, c, pts: C[k].t.map((t, i) => [t, C[k].s[i]])}));
+lineChart(document.getElementById("curves"), cs, {
+  x0: 0, x1: 2, w: 960, h: 280, aria: "Eval success vs training steps", xticks: [0, 0.5, 1, 1.5, 2], xfmt: v => v + "M",
+  tip: rows => `<b>${rows[0].b[0].toFixed(2)}M steps</b><br>` + rows.map(r => `${key(r.s.c, r.s.name)} ${pct(r.b[1])}`).join("<br>")
+});
+
+// steering-mode stacked bars
+(() => {
+  const cats = [["counter_phase", "counter-phase", "var(--m-counter)"], ["in_phase", "in-phase (crab)", "var(--m-inphase)"],
+                ["front_only", "front only", "var(--m-front)"], ["other", "rear only / straight", "var(--m-other)"]];
+  const W = 480, H = 170, m = {l: 92, r: 12, t: 8};
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Steering mode share"});
+  [["street", "Parallel"], ["lot", "Perpendicular"]].forEach(([fam, lab], i) => {
+    const md = S.sac_4ws_s0[fam].modes, vals = {...md, other: md.rear_only + md.straight};
+    const tot = cats.reduce((a, c) => a + vals[c[0]], 0); let x = m.l; const y = m.t + i * 48, bw = W - m.l - m.r;
+    el("text", {x: m.l - 10, y: y + 20, "text-anchor": "end", class: "lab"}, svg).textContent = lab;
+    cats.forEach(([k, n, c], j) => { const w = vals[k] / tot * bw;
+      const r = el("rect", {x: x + (j ? 1 : 0), y, width: Math.max(w - 2, 0), height: 30, rx: 4, fill: c}, svg);
+      r.addEventListener("pointermove", ev => showTip(ev, `<b>${lab}</b><br>${key(c, n)} ${pct(vals[k] / tot)}`));
+      r.addEventListener("pointerleave", hideTip);
+      if (w > 34) el("text", {x: x + w / 2, y: y + 19, "text-anchor": "middle", style: "fill:#fff;font-weight:500"}, svg).textContent = pct(vals[k] / tot);
+      x += w; });
+  });
+  let lx = m.l, ly = 118;
+  cats.forEach(([k, n, c]) => { if (lx + 8 + n.length * 6.6 > W) { lx = m.l; ly += 20; }
+    el("rect", {x: lx, y: ly - 9, width: 10, height: 10, rx: 2, fill: c}, svg);
+    el("text", {x: lx + 15, y: ly, class: "lab", style: "font-size:11px"}, svg).textContent = n; lx += 26 + n.length * 6.6; });
+  document.getElementById("modes").appendChild(svg);
+})();
+
+// manoeuvre choice
+const b4 = S.sac_4ws_s0.lot.both;
+document.getElementById("choice").innerHTML = `
+  <h3>When both slot types fit</h3>
+  <div class="pair"><span class="big" style="color:var(--s4ws)">${b4.perp}/${b4.parked}</span></div>
+  <p>In the ${b4.n} lot scenes wide enough for either type, 4WS parked in ${b4.parked} and chose the perpendicular pose every time. Perpendicular parks take 3.6 s and 0.2 gear changes on average, against 7.9 s and 5.7 gear changes for parallel parks on the street. The reward penalises time and gear changes, so the cheaper option wins.</p>
+  <p style="font-size:13px;color:var(--ink-3)">On the street only the parallel pose fits, and there the same policy parks parallel (61% of street scenes). So the choice depends on the scene: perpendicular when it fits, parallel when it is the only option.</p>`;
+
+// table
+const row = (pol, c, fam, d) => `<tr><td>${key(c, pol)}</td><td>${fam}</td><td>${pct(d.success)}</td><td>${pct(d.collision)}</td><td>${pct(d.timeout)}</td>
+  <td>${d.time == null ? "–" : d.time.toFixed(1) + " s"}</td><td>${d.gears == null ? "–" : d.gears.toFixed(1)}</td></tr>`;
+document.getElementById("tbl").innerHTML = `<thead><tr><th>Policy</th><th>Layout</th><th>Parked</th><th>Collision</th><th>Time out</th><th>Time to park</th><th>Gear changes</th></tr></thead><tbody>
+  ${row("4WS", "var(--s4ws)", "Parallel street", S.sac_4ws_s0.street)}${row("4WS", "var(--s4ws)", "Perpendicular lot", S.sac_4ws_s0.lot)}
+  ${row("front-only", "var(--sfront)", "Parallel street", S.sac_front_s0.street)}${row("front-only", "var(--sfront)", "Perpendicular lot", S.sac_front_s0.lot)}</tbody>`;
+
+// ---------- interactive 4WS geometry (same equations as fws_rl.kinematics) ----------
+(() => {
+  const L = 0.24, lf = 0.12, lr = 0.12, T = 0.20, r = 0.0425, ww = 0.03, BL = 0.32, BW = 0.24;
+  const cv = document.getElementById("geo"), ctx = cv.getContext("2d");
+  const sf = document.getElementById("sf"), sr = document.getElementById("sr");
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const deg = a => (a * 180 / Math.PI).toFixed(1) + "°";
+  function model(df, dr) {
+    const tf = Math.tan(df), tr = Math.tan(dr);
+    const beta = Math.atan((lf * tr + lr * tf) / L), wn = Math.cos(beta) * (tf - tr) / L; // yaw rate per unit speed
+    const wheels = [[lf, T / 2], [lf, -T / 2], [-lr, T / 2], [-lr, -T / 2]].map(([x, y]) => {
+      const u = Math.cos(beta) - wn * y, w = Math.sin(beta) + wn * x;
+      let a = Math.atan2(w, u); if (Math.abs(a) > Math.PI / 2) a -= Math.sign(a) * Math.PI;
+      return {x, y, a};
+    });
+    return {beta, wn, wheels};
+  }
+  function mode(df, dr, e = 0.05) {
+    if (Math.abs(dr) < e) return Math.abs(df) >= e ? "front only" : "straight";
+    if (Math.abs(df) < e) return "rear only";
+    return Math.sign(df) !== Math.sign(dr) ? "counter-phase" : "in-phase (crab)";
+  }
+  function draw() {
+    const df = +sf.value, dr = +sr.value, m = model(df, dr);
+    document.getElementById("sf-o").textContent = (df >= 0 ? "+" : "") + deg(df);
+    document.getElementById("sr-o").textContent = (dr >= 0 ? "+" : "") + deg(dr);
+    const R = Math.abs(m.wn) < 1e-9 ? Infinity : 1 / Math.abs(m.wn);
+    document.getElementById("r-mode").textContent = mode(df, dr);
+    document.getElementById("r-beta").textContent = deg(m.beta);
+    document.getElementById("r-R").textContent = isFinite(R) ? R.toFixed(3) + " m" : "∞ (no rotation)";
+    document.getElementById("r-w").textContent = (0.2 * m.wn).toFixed(2) + " rad/s";
+
+    const dpr = window.devicePixelRatio || 1, Wc = cv.clientWidth || 900, Hc = Wc * 460 / 900;
+    cv.width = Math.round(Wc * dpr); cv.height = Math.round(Hc * dpr);
+    const k = Wc / 900 * dpr, S = 620 * k, ox = 450 * k, oy = 300 * k;
+    const P = (x, y) => [ox + x * S, oy - y * S];
+    const ink = css("--ink-2") || "#bbb", blue = css("--s4ws") || "#3987e5", orange = css("--sfront") || "#e0702f";
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.lineCap = "round";
+    // ICR, wheel axis lines, path circle
+    if (isFinite(R) && R < 6) {
+      const icr = [-Math.sin(m.beta) / m.wn, Math.cos(m.beta) / m.wn];
+      const [cx, cy] = P(...icr);
+      ctx.setLineDash([5 * k, 5 * k]); ctx.lineWidth = 1.2 * k; ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      for (const w of m.wheels) { const [a, b] = P(w.x, w.y); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(cx, cy); ctx.stroke(); }
+      ctx.strokeStyle = blue; ctx.lineWidth = 1.8 * k; ctx.beginPath(); ctx.arc(cx, cy, R * S, 0, 2 * Math.PI); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = orange; ctx.beginPath(); ctx.arc(cx, cy, 6 * k, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = `${13 * k}px JetBrains Mono, monospace`; ctx.fillText("ICR", cx + 9 * k, cy - 8 * k);
+      ctx.fillText("R = " + R.toFixed(3) + " m", cx + 9 * k, cy + 18 * k);
+    }
+    // body footprint + chassis
+    const rect = (x, y, yaw, l, w, fill, stroke) => {
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const pts = [[l / 2, w / 2], [-l / 2, w / 2], [-l / 2, -w / 2], [l / 2, -w / 2]].map(([a, b]) => P(x + c * a - s * b, y + s * a + c * b));
+      ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+    };
+    ctx.lineWidth = 1 * k; ctx.setLineDash([4 * k, 4 * k]); rect(0, 0, 0, BL, BW, null, "rgba(255,255,255,0.4)"); ctx.setLineDash([]);
+    rect(0, 0, 0, L + 0.06, T - ww - 0.02, "#26599f", "#0f2b55");
+    // wheels at their own angle
+    for (const w of m.wheels) rect(w.x, w.y, w.a, 2 * r, ww, "#111", "#000");
+    // camera and lidar
+    rect((L + 0.06) / 2 - 0.02, 0, 0, 0.026, 0.124, "#2a2a2e", "#777");
+    // velocity arrow at the reference point, slip angle beta
+    const [ax, ay] = P(0, 0), len = 0.16 * S, bx = ax + Math.cos(m.beta) * len, by = ay - Math.sin(m.beta) * len;
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.4 * k; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    const h = 9 * k, t = Math.atan2(by - ay, bx - ax);
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - h * Math.cos(t - 0.4), by - h * Math.sin(t - 0.4));
+    ctx.lineTo(bx - h * Math.cos(t + 0.4), by - h * Math.sin(t + 0.4)); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.setLineDash([3 * k, 3 * k]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1 * k;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + len, ay); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ax, ay, 3.5 * k, 0, 2 * Math.PI); ctx.fill();
+    ctx.font = `${13 * k}px JetBrains Mono, monospace`;
+    ctx.fillText("v, β = " + deg(m.beta), bx + 8 * k, by - 6 * k);
+    // per-wheel angle labels
+    ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.font = `${11 * k}px JetBrains Mono, monospace`;
+    for (const w of m.wheels) { const [a, b] = P(w.x, w.y); ctx.fillText(deg(w.a), a - 18 * k, b + (w.y > 0 ? -16 : 24) * k); }
+  }
+  [sf, sr].forEach(e => e.addEventListener("input", draw));
+  document.querySelectorAll(".presets button").forEach(b => b.addEventListener("click", () => {
+    const [f, r2] = b.dataset.p.split(",").map(Number); sf.value = f; sr.value = r2; draw(); }));
+  addEventListener("resize", draw);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", draw);
+  draw();
+})();
+// ---------- KaTeX ----------
+addEventListener("DOMContentLoaded", () => {
+  if (window.renderMathInElement) renderMathInElement(document.getElementById("math"),
+    {delimiters: [{left: "$$", right: "$$", display: true}], throwOnError: false});
+});
+</script>
+
+</body>
+</html>

@@ -40,6 +40,16 @@ runs in Docker.
  └─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+## Where it started
+
+This revisits my BSc graduation project: a real dual-steering prototype (Jetson Xavier AGX,
+RealSense D435i, Delta2A lidar, two steering servos) trained to park with PPO in Gazebo and
+ROS 1 ([original code](https://github.com/NadaAbbas444/Dual-Steering-Self-Driving-Vehicle-Using-Reinforcement-Learning)).
+The [results page](https://nadaabbas444.github.io/rl-4ws-autonomous-parking/#prototype) has
+the CAD and the Gazebo training video.
+
+<p align="center"><img src="docs/media/prototype-vehicle.webp" width="80%" alt="CAD of the four-wheel-steering prototype and its sensors"></p>
+
 ## What changed from the original thesis implementation
 
 | | Thesis (ROS 1, openai_ros, PPO) | This repo |

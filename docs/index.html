@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>4WS Parking Results</title>
+<title>RL Parking for a Four-Wheel-Steering Robot | Nada Fahim</title>
 <meta name="description" content="Reinforcement-learning parking for a four-wheel-steering robot: 72% parked vs 5% with front steering only, on 400 unseen scenes.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="RL Autonomous Parking for a Four-Wheel-Steering Robot">
@@ -13,57 +13,56 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="627">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="icon" href="https://nadaabbas444.github.io/mark.svg" type="image/svg+xml">
+<!-- colours shared with the portfolio -->
+<link rel="stylesheet" href="https://nadaabbas444.github.io/theme.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: single reading column (max 1080px); hero tiles, then video wall, then charts as small multiples. */
+/* Project page styled like nadaabbas444.github.io. Colours come from its theme.css;
+   these tokens only map the page's roles onto the portfolio palette. */
 :root {
-  --bg: #f6f7f8; --surface: #ffffff; --ink: #14171a; --ink-2: #4b5157; --ink-3: #7a8087;
-  --rule: #e1e4e8; --grid: #eceef1; --asphalt: #2b2e33;
-  --s4ws: #2a78d6; --sfront: #eb6834;
-  --m-counter: #6250d6; --m-inphase: #1baf7a; --m-front: #eda100; --m-other: #9aa0a6;
-  --good: #1f8a4c; --bad: #c43c3c;
-  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
-  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
-  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --surface: var(--panel); --ink-2: var(--muted); --ink-3: color-mix(in srgb, var(--muted) 78%, var(--bg));
+  --rule: var(--line); --grid: color-mix(in srgb, var(--line) 60%, var(--panel)); --asphalt: #04131c;
+  --s4ws: var(--accent); --sfront: var(--accent-2);
+  --m-counter: var(--accent); --m-inphase: var(--accent-3); --m-front: var(--accent-2); --m-other: var(--line-2);
+  --good: var(--glow); --bad: var(--accent-2);
+  --f-display: "Geist", "DM Sans", system-ui, sans-serif;
+  --f-body: "Geist", "DM Sans", system-ui, sans-serif;
+  --f-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --max: 1040px; --gutter: clamp(18px, 5vw, 56px);
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #121417; --surface: #1a1d21; --ink: #eef0f2; --ink-2: #b9bec4; --ink-3: #8a9097;
-  --rule: #2c3036; --grid: #24282d; --asphalt: #0c0e10;
-  --s4ws: #3987e5; --sfront: #d95926;
-  --m-counter: #9085e9; --m-inphase: #199e70; --m-front: #c98500; --m-other: #6f757c;
-  --good: #3fb36d; --bad: #e66767; color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --bg: #121417; --surface: #1a1d21; --ink: #eef0f2; --ink-2: #b9bec4; --ink-3: #8a9097;
-  --rule: #2c3036; --grid: #24282d; --asphalt: #0c0e10;
-  --s4ws: #3987e5; --sfront: #d95926;
-  --m-counter: #9085e9; --m-inphase: #199e70; --m-front: #c98500; --m-other: #6f757c;
-  --good: #3fb36d; --bad: #e66767; color-scheme: dark; }
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--f-body); }
-.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 64px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: grid; gap: 56px; }
-h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
-h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.08; }
-h2 { font-size: 24px; }
-h3 { font-size: 16px; }
-p { margin: 0; max-width: 68ch; color: var(--ink-2); }
-.eyebrow { font: 500 12px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
-section { display: grid; gap: 18px; }
-.lede { font-size: 17px; }
+body { background: var(--bg); color: var(--ink); font: 16.5px/1.6 var(--f-body); margin: 0; }
+.wrap { width: min(calc(100% - var(--gutter) * 2), var(--max)); margin-inline: auto; }
+main.wrap { padding-block: clamp(40px, 6vw, 80px) 56px; display: grid; gap: 0; counter-reset: sec; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; font-weight: 620; line-height: 1.12; letter-spacing: -0.035em; color: var(--ink); }
+h1 { font-size: clamp(36px, 6vw, 64px); text-align: center; }
+h2 { font-size: clamp(26px, 3.4vw, 38px); }
+h3 { font-size: 17px; letter-spacing: -0.01em; }
+p { margin: 0; max-width: 72ch; color: var(--ink-2); }
+strong, b { color: var(--ink); font-weight: 650; }
+.eyebrow { font: 650 12px var(--f-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-3); }
+section { display: grid; gap: 18px; padding-top: 56px; margin-top: 64px; border-top: 1px solid var(--line-2); }
+section > h2 { counter-increment: sec; display: flex; align-items: baseline; gap: 16px; }
+section > h2::before { content: counter(sec, decimal-leading-zero); font-size: 13px; font-weight: 650; letter-spacing: 0.12em;
+  color: var(--accent); border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 9px; transform: translateY(-6px); flex: none; }
+.lede { font-size: clamp(17px, 2vw, 20px); text-align: center; margin-inline: auto; max-width: 780px; }
 .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 
 /* hero */
-header { display: grid; gap: 18px; }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: var(--ink-2); }
+header.hero { display: grid; gap: 22px; justify-items: center; }
+header.hero .eyebrow { text-align: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--ink-2); justify-content: center; }
 .key { display: inline-flex; align-items: center; gap: 8px; }
 .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: 100%; margin-top: 8px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; display: grid; gap: 10px; }
 .tile .lbl { font-size: 13px; color: var(--ink-3); }
 .pair { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .big { font: 700 38px/1 var(--f-display); font-variant-numeric: tabular-nums; }
@@ -74,16 +73,16 @@ header { display: grid; gap: 18px; }
 
 /* videos */
 .clips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-figure { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; display: grid; }
-figure img { display: block; width: 100%; height: auto; background: var(--asphalt); }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; display: grid; }
+figure img, figure video { display: block; width: 100%; height: auto; background: var(--asphalt); }
 figcaption { padding: 12px 14px 14px; display: grid; gap: 6px; }
 .outcomes { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 13px var(--f-mono); color: var(--ink-2); }
-.pill { font: 600 11px var(--f-mono); letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; color: #fff; }
+.pill { font: 650 11px var(--f-mono); letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; color: var(--on-accent); }
 .pill.ok { background: var(--good); } .pill.no { background: var(--bad); }
 
 /* charts */
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 16px 10px; display: grid; gap: 6px; min-width: 0; position: relative; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 16px 10px; display: grid; gap: 6px; min-width: 0; position: relative; }
 .card .sub { font-size: 13px; color: var(--ink-3); }
 svg text { fill: var(--ink-3); font: 11px var(--f-mono); }
 svg .lab { fill: var(--ink-2); font: 500 12px var(--f-body); }
@@ -93,37 +92,55 @@ svg .lab { fill: var(--ink-2); font: 500 12px var(--f-body); }
 .wide { grid-column: 1 / -1; }
 
 /* table */
-.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
 table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14px; }
 th, td { padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
 th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
-thead th { font: 500 12px var(--f-mono); color: var(--ink-3); letter-spacing: 0.04em; text-transform: uppercase; }
+thead th { font: 650 11.5px var(--f-body); color: var(--accent); letter-spacing: 0.09em; text-transform: uppercase; border-bottom-color: var(--line-2); }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+td:first-child { color: var(--ink); font-weight: 600; }
 tbody tr:last-child td { border-bottom: 0; }
 
 .notes { display: grid; gap: 10px; padding-left: 18px; margin: 0; color: var(--ink-2); max-width: 75ch; }
-.callout { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 6px; }
-footer { font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule); padding-top: 18px; }
+.notes li::marker { color: var(--accent-2); }
+.callout { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; display: grid; gap: 6px; }
+.foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 26px 0 56px; border-top: 1px solid var(--line); font-size: 14px; }
+.source { font-size: 13px; color: var(--ink-3); margin-top: 40px; }
 
 
-/* nav */
-.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
-.nav-in { max-width: 1080px; margin: 0 auto; display: flex; gap: 6px; flex-wrap: wrap; padding-block: 10px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.nav a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; color: var(--ink-2);
-  text-decoration: none; font: 500 13px var(--f-body); border: 1px solid transparent; }
-.nav a:hover, .nav a:focus-visible { border-color: var(--rule); color: var(--ink); outline: none; background: var(--surface); }
-.nav .ico { width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 6px; background: var(--grid);
-  font: 700 14px var(--f-display); color: var(--ink); }
-.nav .ico.math { background: var(--s4ws); color: #fff; }
-section[id], header[id] { scroll-margin-top: 70px; }
+/* top bar, as on nadaabbas444.github.io */
+.skip { position: absolute; top: 12px; left: 14px; z-index: 40; padding: 10px 15px; background: var(--accent); color: var(--on-accent); transform: translateY(-180%); }
+.skip:focus { transform: none; }
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 95%, transparent); border-bottom: 1px solid var(--line); }
+.top-inner { height: 72px; display: flex; justify-content: space-between; align-items: center; gap: 22px; }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; white-space: nowrap; color: var(--ink); }
+.wordmark:hover, .top nav a:hover { text-decoration: none; }
+.mark { display: grid; place-items: center; width: 36px; height: 34px; color: var(--accent); border: 1px solid var(--line-2); letter-spacing: -0.06em; border-radius: 9px; }
+.top nav { display: flex; align-items: center; gap: clamp(15px, 3vw, 36px); font-size: 14px; }
+.top nav a { color: var(--muted); }
+.top nav a:hover { color: var(--accent); }
+.top nav .nav-code { color: var(--ink); }
+.top nav .nav-code span { color: var(--accent); margin-left: 0.3rem; }
+/* jump pills under the title; the Math one carries the sum sign */
+.jump { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 6px 0 4px; }
+.jump a { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; color: var(--ink); border: 1px solid var(--line-2);
+  border-radius: 999px; padding: 8px 17px; transition: background .15s, color .15s, border-color .15s; }
+.jump a:first-child { background: var(--accent-2); border-color: var(--accent-2); color: var(--on-accent); }
+.jump a:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); text-decoration: none; }
+.jump .ico { font-size: 15px; line-height: 1; }
+.jump .math .ico { font-weight: 700; color: var(--accent); }
+.jump .math:hover .ico { color: var(--on-accent); }
+
 /* math */
 .sechead { display: flex; gap: 14px; align-items: center; }
-.icon-badge { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--s4ws);
-  color: #fff; font: 700 28px/1 var(--f-display); flex: none; }
+.icon-badge { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--accent);
+  color: var(--on-accent); font: 700 28px/1 var(--f-display); flex: none; }
+.sechead h2 { counter-increment: sec; }
+.sechead h2::before { content: none; }
+.mcard h3 { color: var(--accent-3); }
 .mgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .mcard p { max-width: 80ch; }
-.mcard { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; display: grid; gap: 10px;
+.mcard { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 18px; display: grid; gap: 10px;
   align-content: start; min-width: 0; }
 .mcard.wide { grid-column: 1 / -1; }
 .mcard h3 { display: flex; align-items: center; gap: 10px; }
@@ -145,29 +162,46 @@ section[id], header[id] { scroll-margin-top: 70px; }
 .readout dt { color: var(--ink-3); } .readout dd { margin: 0; text-align: right; color: var(--ink); }
 @media (max-width: 760px) { .mgrid, .geo { grid-template-columns: minmax(0, 1fr); } }
 
+/* prototype */
+.proto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.proto figure img { background: #fff; }
+.proto .wide { grid-column: 1 / -1; }
+.specs { display: flex; flex-wrap: wrap; gap: 8px; }
+.specs span { font-size: 13px; padding: 4px 11px; border-radius: 999px; background: var(--chip); color: var(--on-chip); }
+.specs span.alt { background: var(--chip-2); }
+
 @media (max-width: 760px) {
-  .tiles, .clips, .charts { grid-template-columns: minmax(0, 1fr); }
+  .tiles, .clips, .charts, .proto { grid-template-columns: minmax(0, 1fr); }
+  .top nav a:not(.nav-code) { display: none; }
   .big { font-size: 32px; }
 }
 </style>
-<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
 
 
-<nav class="nav" aria-label="Sections"><div class="nav-in">
-  <a href="#top"><span class="ico">%</span>Results</a>
-  <a href="#clips-sec"><span class="ico">▶</span>Clips</a>
-  <a href="#gap"><span class="ico">↔</span>Gap size</a>
-  <a href="#how"><span class="ico">⟲</span>Steering</a>
-  <a href="#training"><span class="ico">↗</span>Training</a>
-  <a href="#math"><span class="ico math">∑</span>Math</a>
-</div></nav>
-<div class="wrap">
-  <header id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap top-inner">
+  <a class="wordmark" href="https://nadaabbas444.github.io/" aria-label="Nada Fahim, home"><span class="mark">NF</span><span>Nada Fahim</span></a>
+  <nav aria-label="Primary">
+    <a href="https://nadaabbas444.github.io/#work">Work</a>
+    <a class="nav-code" href="https://github.com/NadaAbbas444/rl-4ws-autonomous-parking">Code on GitHub <span aria-hidden="true">→</span></a>
+  </nav>
+</div></header>
+<main id="main" class="wrap">
+  <header class="hero" id="top">
     <div class="eyebrow">Four-wheel-steering robot · reinforcement learning · parking</div>
     <h1>Steering the rear axle turns a parking policy that fails into one that parks</h1>
     <p class="lede">Two SAC policies, trained the same way for 2M steps in the same parking environment. One controls both axles independently. The other can only steer the front axle, like a normal car. Both are evaluated on the same 400 unseen scenes, half parallel streets and half perpendicular lots.</p>
+    <nav class="jump" aria-label="Sections">
+      <a href="#clips-sec">Clips</a>
+      <a href="#gap">Gap size</a>
+      <a href="#how">Steering</a>
+      <a href="#training">Training</a>
+      <a href="#prototype">Prototype &amp; Gazebo</a>
+      <a class="math" href="#math"><span class="ico" aria-hidden="true">∑</span>Math</a>
+    </nav>
     <div class="legend">
       <span class="key"><span class="sw" style="background:var(--s4ws)"></span>4WS: front and rear steering</span>
       <span class="key"><span class="sw" style="background:var(--sfront)"></span>Front steering only (ablation)</span>
@@ -207,6 +241,26 @@ section[id], header[id] { scroll-margin-top: 70px; }
     <h2>Learning curves</h2>
     <p>This is success on the full task, measured every 50k steps over 50 episodes. Both runs were interrupted once and resumed from a checkpoint, and both dropped right after the resume, because the replay buffer is not saved with checkpoints. The evaluation above uses each run's best checkpoint, both taken before the interruption: 4WS at 1.0M steps (86%) and front-only at 1.1M steps (14%).</p>
     <div class="card wide"><div class="sub">eval success % vs training steps (millions)</div><div id="curves"></div></div>
+  </section>
+
+  <section id="prototype">
+    <div class="eyebrow">Where it started · BSc graduation project</div>
+    <h2>A real dual-steering prototype, first trained in Gazebo</h2>
+    <p>This repo revisits my BSc graduation project. We designed and built a four-wheel-steering vehicle and trained it to park with PPO in Gazebo, using ROS 1 and openai_ros. That first version tied the rear axle to the front (<span class="mono">rear = −front</span>), used 35 discrete actions, could only drive forward, and only had to reach a point. This version makes both axles independent, adds reverse and real parking slots, and lets the policy choose between parallel and perpendicular.</p>
+    <div class="proto">
+      <figure class="wide"><img src="media/prototype-vehicle.webp" alt="CAD of the four-wheel-steering prototype: (a) Jetson Xavier AGX and L298N motor driver, (b) RealSense D435i, LiPo battery and Arduino Uno, (c) the full vehicle with its red cover, Delta2A lidar and ventilation fan" width="1400" height="993" loading="lazy">
+        <figcaption><h3>The prototype</h3><p>A Jetson Xavier AGX for compute, an Intel RealSense D435i depth camera, a 3irobotix Delta2A 2D lidar, and an Arduino Uno driving the motors through an L298N. The same sensor set (stereo camera with IMU, plus a 2D lidar) is what the Isaac Sim robot in this repo simulates for VIO.</p></figcaption></figure>
+      <figure><img src="media/prototype-steering.webp" alt="CAD of the chassis: RC steering mechanism, two DC motors, four shock absorbers, two 20 kg servo motors steering front and rear, components plate and argon-welded steel chassis" width="1400" height="894" loading="lazy">
+        <figcaption><h3>Dual steering</h3><p>Two 20 kg servos steer the front and rear axles. Two JGA25 DC motors (280 rpm) drive the wheels, with four shock absorbers on an argon-welded steel chassis.</p></figcaption></figure>
+      <figure><video src="media/gazebo-training.mp4" poster="media/gazebo-training-poster.jpg" controls preload="none" playsinline width="1280" height="720"></video>
+        <figcaption><h3>Learning to park in Gazebo</h3><p>The original training run: the car starts in the green square and has to discover, by trial and error, that the red square is where to stop. The observations were a 2D lidar and odometry. (2 min 55 s, sped up ×40.)</p></figcaption></figure>
+    </div>
+    <div class="specs" aria-label="Then and now">
+      <span>Then: ROS 1 + Gazebo, PPO, rear = −front, 35 discrete actions</span>
+      <span class="alt">Now: independent axles, continuous [v, δf, δr], reverse, parallel + perpendicular</span>
+      <span>Next: Isaac Sim + ORB-SLAM3 VIO</span>
+    </div>
+    <p><a href="https://github.com/NadaAbbas444/Dual-Steering-Self-Driving-Vehicle-Using-Reinforcement-Learning">Original thesis code on GitHub →</a></p>
   </section>
 
   <section id="math" class="math">
@@ -343,8 +397,12 @@ section[id], header[id] { scroll-margin-top: 70px; }
     </ul>
   </section>
 
-  <footer><a href="https://github.com/NadaAbbas444/rl-4ws-autonomous-parking" style="color:inherit">rl-4ws-autonomous-parking</a> · results from <span class="mono">rl/runs/*/eval_best_model.csv</span> and <span class="mono">eval/evaluations.npz</span></footer>
-</div>
+  <p class="source">Numbers come from <span class="mono">rl/runs/*/eval_best_model.csv</span> and <span class="mono">eval/evaluations.npz</span>.</p>
+</main>
+<footer class="wrap foot">
+  <a href="https://nadaabbas444.github.io/">← All projects</a>
+  <a href="https://github.com/NadaAbbas444/rl-4ws-autonomous-parking">Source code</a>
+</footer>
 <div class="tip" id="tip" hidden></div>
 
 <script>
@@ -458,7 +516,7 @@ lineChart(document.getElementById("curves"), cs, {
       const r = el("rect", {x: x + (j ? 1 : 0), y, width: Math.max(w - 2, 0), height: 30, rx: 4, fill: c}, svg);
       r.addEventListener("pointermove", ev => showTip(ev, `<b>${lab}</b><br>${key(c, n)} ${pct(vals[k] / tot)}`));
       r.addEventListener("pointerleave", hideTip);
-      if (w > 34) el("text", {x: x + w / 2, y: y + 19, "text-anchor": "middle", style: "fill:#fff;font-weight:500"}, svg).textContent = pct(vals[k] / tot);
+      if (w > 34) el("text", {x: x + w / 2, y: y + 19, "text-anchor": "middle", style: "fill:var(--on-accent);font-weight:600"}, svg).textContent = pct(vals[k] / tot);
       x += w; });
   });
   let lx = m.l, ly = 118;
